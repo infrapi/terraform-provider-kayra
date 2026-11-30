@@ -13,6 +13,8 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/datasource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/types"
+
+	"github.com/infrapi/terraform-provider-generator/runtime"
 )
 
 // specDataSource is an API's specification, what it serves: an API
@@ -21,7 +23,7 @@ import (
 // Written by hand: a specification is any OpenAPI document, no schema of
 // Kayra's contracts.
 type specDataSource struct {
-	client *client
+	client *runtime.Client
 }
 
 var _ datasource.DataSourceWithConfigure = (*specDataSource)(nil)
@@ -74,7 +76,7 @@ func (s *specDataSource) Configure(_ context.Context, req datasource.ConfigureRe
 	if req.ProviderData == nil {
 		return
 	}
-	c, ok := req.ProviderData.(*client)
+	c, ok := req.ProviderData.(*runtime.Client)
 	if !ok {
 		resp.Diagnostics.AddError("Unexpected provider data", fmt.Sprintf("%T, not the Kayra client", req.ProviderData))
 		return
@@ -88,9 +90,9 @@ func (s *specDataSource) Read(ctx context.Context, req datasource.ReadRequest, r
 	if resp.Diagnostics.HasError() {
 		return
 	}
-	err := s.client.spec(ctx, &m)
+	err := spec(ctx, s.client, &m)
 	if err != nil {
-		addError(&resp.Diagnostics, "Reading data kayra_api_spec", err)
+		runtime.AddError(&resp.Diagnostics, "Reading data kayra_api_spec", err)
 		return
 	}
 	resp.Diagnostics.Append(resp.State.Set(ctx, &m)...)
@@ -98,7 +100,7 @@ func (s *specDataSource) Read(ctx context.Context, req datasource.ReadRequest, r
 
 // spec fills m from Kayra: its own group's specification, or a
 // registration's.
-func (c *client) spec(ctx context.Context, m *specModel) error {
+func spec(ctx context.Context, c *runtime.Client, m *specModel) error {
 	api := m.API.ValueString()
 	version := m.Version.ValueString()
 	if version == "" {
@@ -106,7 +108,7 @@ func (c *client) spec(ctx context.Context, m *specModel) error {
 	}
 	var path string
 	m.Registered = types.BoolValue(false)
-	if root, ok := c.ownRoot(api); ok {
+	if root, ok := ownRoot(c, api); ok {
 		if version != "v1" {
 			return fmt.Errorf("%s is Kayra's own group: version v1 only", api)
 		}
@@ -115,9 +117,9 @@ func (c *client) spec(ctx context.Context, m *specModel) error {
 		var reg struct {
 			Version string `json:"version"`
 		}
-		regPath := c.roots["catalog"] + "/apiregistrations/" + url.PathEscape(api)
-		switch err := c.do(ctx, http.MethodGet, regPath, nil, &reg); {
-		case errors.Is(err, errNotFound):
+		regPath := c.Roots["catalog"] + "/apiregistrations/" + url.PathEscape(api)
+		switch err := c.Do(ctx, http.MethodGet, regPath, nil, &reg); {
+		case errors.Is(err, runtime.ErrNotFound):
 			// not registered yet: no routes until it is, and Kayra read it
 			m.Version, m.Root = types.StringValue(version), types.StringValue("/apis/"+api+"/"+version)
 			m.Available, m.OpenAPI, m.Paths = types.BoolValue(false), types.StringValue(""), []specPath{}
@@ -138,8 +140,8 @@ func (c *client) spec(ctx context.Context, m *specModel) error {
 	m.Root = types.StringValue("/apis/" + api + "/" + version)
 
 	var doc map[string]any
-	switch err := c.do(ctx, http.MethodGet, path, nil, &doc); {
-	case errors.Is(err, errNotFound):
+	switch err := c.Do(ctx, http.MethodGet, path, nil, &doc); {
+	case errors.Is(err, runtime.ErrNotFound):
 		// registered, not read yet: no routes until Kayra's reconciler reads it
 		m.Available, m.OpenAPI, m.Paths = types.BoolValue(false), types.StringValue(""), []specPath{}
 		return nil
@@ -156,8 +158,8 @@ func (c *client) spec(ctx context.Context, m *specModel) error {
 
 // ownRoot is the root of api when it is one of Kayra's own groups, from its
 // /.well-known/kayra.json.
-func (c *client) ownRoot(api string) (string, bool) {
-	for _, root := range c.roots {
+func ownRoot(c *runtime.Client, api string) (string, bool) {
+	for _, root := range c.Roots {
 		if group, _, ok := strings.Cut(strings.TrimPrefix(root, "/apis/"), "/"); ok && group == api {
 			return root, true
 		}

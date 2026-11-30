@@ -28,6 +28,7 @@ terraform {
 provider "kayra" {
   url = "https://kayra.example.com" # or KAYRA_URL
   # token or token_file, or KAYRA_TOKEN / KAYRA_TOKEN_FILE
+  # a CA of your own: ca_cert or ca_cert_file, or KAYRA_CA_CERT / KAYRA_CA_CERT_FILE
 }
 
 resource "kayra_namespace" "acme" {
@@ -80,8 +81,13 @@ You need Go 1.27 and OpenTofu (or Terraform).
    ```
 
    `make generate` alone generates `internal/provider/zz_generated.go` from
-   `internal/contracts`, then `docs/` from the schemas and `examples/`. The
-   CI refuses either out of date.
+   `internal/contracts` with
+   [terraform-provider-generator](https://github.com/infrapi/terraform-provider-generator)
+   (`go tool`, pinned in `go.mod`), then `docs/` from the schemas and
+   `examples/`. The CI refuses either out of date. The resources and data
+   sources run on the generator's `runtime` package. This repository keeps
+   Kayra's own parts: the discovery of its groups at
+   `/.well-known/kayra.json` and the `kayra_api_spec` data source.
 
 4. Run the checks: `make all` (generate, fmt, lint, security, test, build).
 
@@ -113,3 +119,7 @@ federated credential to the service account.
 
 [RELEASING.md](RELEASING.md): a `feat:` or `fix:` merged to `main`, a
 signed GitHub release, and the registries.
+
+## License
+
+Apache 2.0, see [LICENSE](LICENSE).

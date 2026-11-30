@@ -34,11 +34,11 @@ output "compute_version" {
 - `active` (Boolean) Whether it is open.
 - `allowed_namespaces` (List of String) The namespaces that may subscribe to it and use it; every one when empty.
 - `canary_namespaces` (List of String) The namespaces an ongoing canary release reaches, set by its sync action only.
-- `created_at` (String) When it was created.
 - `dependencies` (Attributes List) The registrations it depends on, in any platform and region. (see [below for nested schema](#nestedatt--dependencies))
 - `description` (String) What it is.
 - `downstream` (Boolean) Whether other APIs call it.
 - `identity` (Attributes) How the API's app proves it is the API, system:api:<name>, for a token of its own: one of jwks_from, jwks and federated_credentials. (see [below for nested schema](#nestedatt--identity))
+- `metadata` (Attributes) When Kayra wrote an object, server-owned. (see [below for nested schema](#nestedatt--metadata))
 - `mode` (String) How the reconciler tells its app, a key of reconciler.mode in Kayra's configuration; reconciler.default_mode when empty.
 - `owner` (String) Who owns it, a team.
 - `platform` (String) Kayra's platform.
@@ -46,7 +46,6 @@ output "compute_version" {
 - `short_name` (String) A one-label alias, compute, unique in the platform and region, for display only.
 - `sync_id` (String) Its reconcile trigger: a new value, a release id say, tells every active subscription to reconcile. Kayra sets one when empty at creation.
 - `uid` (String) Set at creation, kept by every write; the API's tokens carry it.
-- `updated_at` (String) When it was last written.
 - `upstream` (Boolean) Whether it calls other APIs.
 - `version` (String) The version its app serves, v1 when empty; its contract is read from /apis/<name>/<version>/-/openapi.json.
 
@@ -100,4 +99,12 @@ output "compute_version" {
 - `use` (String) What it is for, sig.
 - `x` (String) An EC key's x.
 - `y` (String) An EC key's y.
+
+<a id="nestedatt--metadata"></a>
+### Nested Schema for `metadata`
+
+### Read-Only
+
+- `created_at` (String) When it was created.
+- `updated_at` (String) When it was last written.
 

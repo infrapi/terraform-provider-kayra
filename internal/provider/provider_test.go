@@ -15,6 +15,8 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
 	"github.com/hashicorp/terraform-plugin-go/tfprotov6"
 	"github.com/hashicorp/terraform-plugin-go/tftypes"
+
+	"github.com/infrapi/terraform-provider-generator/runtime"
 )
 
 // fakeKayra is Kayra as its contracts describe it, in memory: a POST
@@ -75,16 +77,22 @@ func (k *fakeKayra) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			writeProblem(w, http.StatusNotFound, "Not Found", "no "+key)
 			return
 		}
-		in["uid"], in["created_at"], in["updated_at"] = "u-1", "2026-11-25T10:00:00Z", "2026-11-25T10:00:00Z"
-		if i := strings.Index(key, "/namespaces/"); i >= 0 && strings.HasPrefix(key, "/apis/authorization.") {
-			ns := strings.Split(key[i+len("/namespaces/"):], "/")[0]
-			meta, _ := in["metadata"].(map[string]any)
-			if meta == nil {
-				meta = map[string]any{}
-			}
-			meta["namespace"] = ns
-			in["metadata"] = meta
+		meta, _ := in["metadata"].(map[string]any)
+		if meta == nil {
+			meta = map[string]any{}
+		} else if !strings.HasPrefix(key, "/apis/authorization.") {
+			k.t.Errorf("%s %s sends read-only metadata", r.Method, r.URL.Path)
 		}
+		for _, p := range []string{"created_at", "updated_at"} {
+			if _, ok := meta[p]; ok {
+				k.t.Errorf("%s %s sends read-only metadata.%s", r.Method, r.URL.Path, p)
+			}
+		}
+		in["uid"], meta["created_at"], meta["updated_at"] = "u-1", "2026-11-25T10:00:00Z", "2026-11-25T10:00:00Z"
+		if i := strings.Index(key, "/namespaces/"); i >= 0 && strings.HasPrefix(key, "/apis/authorization.") {
+			meta["namespace"] = strings.Split(key[i+len("/namespaces/"):], "/")[0]
+		}
+		in["metadata"] = meta
 		if strings.Contains(key, "/apiregistrations/") {
 			if in["version"] == nil {
 				in["version"] = "v1"
@@ -137,13 +145,19 @@ func writeProblem(w http.ResponseWriter, status int, title, detail string) {
 
 func testResource(t *testing.T, typ, url string) *kayraResource {
 	t.Helper()
-	c, err := newClient(context.Background(), url, "secret", "terraform-provider-kayra/test")
+	return testResourceAs(t, typ, url, "secret")
+}
+
+// testResourceAs is kayra_<typ> calling Kayra at url with token.
+func testResourceAs(t *testing.T, typ, url, token string) *kayraResource {
+	t.Helper()
+	c, err := newClient(context.Background(), connection{URL: url, Token: token, UserAgent: "terraform-provider-kayra/test"})
 	if err != nil {
 		t.Fatal(err)
 	}
 	for _, d := range resourceDefs {
 		if d.Type == typ {
-			return &kayraResource{d: d, client: c}
+			return newResource(d, c)
 		}
 	}
 	t.Fatalf("no kayra_%s", typ)
@@ -230,7 +244,7 @@ func attr(t *testing.T, v tftypes.Value, path string) any {
 func schemaOf(r *kayraResource) tfsdk.State {
 	resp := &resource.SchemaResponse{}
 	r.Schema(context.Background(), resource.SchemaRequest{}, resp)
-	return tfsdk.State{Schema: resp.Schema, Raw: tftypes.NewValue(objectType(r.d.allFields()), nil)}
+	return tfsdk.State{Schema: resp.Schema, Raw: tftypes.NewValue(objectType(r.d.AllFields()), nil)}
 }
 
 // Every schema is a valid one, its type the one its values are built
@@ -252,15 +266,15 @@ func TestSchemas(t *testing.T) {
 		t.Errorf("%d resources, %d data sources", len(resp.ResourceSchemas), len(resp.DataSourceSchemas))
 	}
 	for _, d := range resourceDefs {
-		r := &kayraResource{d: d}
+		r := newResource(d, nil)
 		s := schemaOf(r)
-		if got := s.Schema.Type().TerraformType(ctx); !got.Equal(objectType(d.allFields())) {
-			t.Errorf("kayra_%s: schema type %s, values %s", d.Type, got, objectType(d.allFields()))
+		if got := s.Schema.Type().TerraformType(ctx); !got.Equal(objectType(d.AllFields())) {
+			t.Errorf("kayra_%s: schema type %s, values %s", d.Type, got, objectType(d.AllFields()))
 		}
 	}
 	for _, d := range dataSourceDefs {
 		resp := &datasource.SchemaResponse{}
-		(&kayraDataSource{d: d}).Schema(ctx, datasource.SchemaRequest{}, resp)
+		runtime.NewDataSource("kayra", d, nil).Schema(ctx, datasource.SchemaRequest{}, resp)
 		if got := resp.Schema.Type().TerraformType(ctx); !got.Equal(objectType(d.Fields)) {
 			t.Errorf("data kayra_%s: schema type %s", d.Type, got)
 		}
@@ -274,10 +288,10 @@ func TestGroupLifecycle(t *testing.T) {
 	ctx := context.Background()
 	k, srv := newFakeKayra(t)
 	r := testResource(t, "group", srv.URL)
-	fields := r.d.allFields()
+	fields := r.d.AllFields()
 
 	plan := value(t, fields, map[string]any{"id": unknown, "namespace": "acme", "name": "admins", "metadata": unknown,
-		"users": []string{"jdoe@example.com"}, "created_at": unknown, "updated_at": unknown})
+		"users": []string{"jdoe@example.com"}})
 	st := schemaOf(r)
 	cresp := &resource.CreateResponse{State: st}
 	r.Create(ctx, resource.CreateRequest{Plan: tfsdk.Plan{Schema: st.Schema, Raw: plan}}, cresp)
@@ -286,7 +300,7 @@ func TestGroupLifecycle(t *testing.T) {
 	}
 	got := cresp.State.Raw
 	for path, want := range map[string]any{"id": "acme/admins", "namespace": "acme", "metadata.namespace": "acme",
-		"metadata.region": nil, "users": "jdoe@example.com", "description": nil, "groups": nil, "created_at": "2026-11-25T10:00:00Z"} {
+		"metadata.region": nil, "users": "jdoe@example.com", "description": nil, "groups": nil, "metadata.created_at": "2026-11-25T10:00:00Z"} {
 		if v := attr(t, got, path); v != want {
 			t.Errorf("created %s: %v, want %v", path, v, want)
 		}
@@ -296,9 +310,9 @@ func TestGroupLifecycle(t *testing.T) {
 	}
 
 	// an update sends the new users, and the description set to ""
-	plan = value(t, fields, map[string]any{"id": "acme/admins", "namespace": "acme", "name": "admins",
-		"metadata": map[string]any{"namespace": "acme"}, "users": []string{"jdoe@example.com", "bob@example.com"},
-		"description": "", "created_at": "2026-11-25T10:00:00Z", "updated_at": unknown})
+	plan = value(t, fields, map[string]any{"id": "acme/admins", "namespace": "acme", "name": "admins", "description": "",
+		"users":    []string{"jdoe@example.com", "bob@example.com"},
+		"metadata": map[string]any{"namespace": "acme", "created_at": "2026-11-25T10:00:00Z", "updated_at": unknown}})
 	uresp := &resource.UpdateResponse{State: st}
 	r.Update(ctx, resource.UpdateRequest{Plan: tfsdk.Plan{Schema: st.Schema, Raw: plan}, State: tfsdk.State{Schema: st.Schema, Raw: got}}, uresp)
 	if uresp.Diagnostics.HasError() {
@@ -347,7 +361,7 @@ func TestTokenSecretKept(t *testing.T) {
 	ctx := context.Background()
 	_, srv := newFakeKayra(t)
 	r := testResource(t, "token", srv.URL)
-	fields := r.d.allFields()
+	fields := r.d.AllFields()
 	plan := value(t, fields, map[string]any{"id": unknown, "name": "ci", "expires_in": "720h", "user": unknown,
 		"token": unknown, "created_at": unknown, "expires_at": unknown, "last_used_at": unknown,
 		"scope": map[string]any{"apis": []string{"compute.infrapi.io"}, "verbs": []string{"get", "list"}}})
@@ -375,9 +389,8 @@ func TestApiRegistrationDefaults(t *testing.T) {
 	ctx := context.Background()
 	k, srv := newFakeKayra(t)
 	r := testResource(t, "api_registration", srv.URL)
-	plan := value(t, r.d.allFields(), map[string]any{"id": unknown, "name": "compute.infrapi.io", "version": unknown, "sync_id": unknown,
-		"owner": "team-compute", "platform": unknown, "region": unknown, "uid": unknown, "canary_namespaces": unknown,
-		"created_at": unknown, "updated_at": unknown,
+	plan := value(t, r.d.AllFields(), map[string]any{"id": unknown, "name": "compute.infrapi.io", "version": unknown, "sync_id": unknown,
+		"owner": "team-compute", "platform": unknown, "region": unknown, "uid": unknown, "canary_namespaces": unknown, "metadata": unknown,
 		"dependencies": []map[string]any{{"platform": "sandbox", "region": "eu-west-1", "name": "storage.infrapi.io"}}})
 	st := schemaOf(r)
 	cresp := &resource.CreateResponse{State: st}
@@ -403,14 +416,12 @@ func TestProblemDiagnostic(t *testing.T) {
 	r := testResource(t, "namespace", srv.URL)
 	st := schemaOf(r)
 	dresp := &resource.DeleteResponse{State: st}
-	state := value(t, r.d.allFields(), map[string]any{"id": "acme", "name": "acme"})
+	state := value(t, r.d.AllFields(), map[string]any{"id": "acme", "name": "acme"})
 	rresp := &resource.ReadResponse{State: tfsdk.State{Schema: st.Schema, Raw: state}}
-	r.client.token = "wrong"
-	r.Read(ctx, resource.ReadRequest{State: rresp.State}, rresp)
+	testResourceAs(t, "namespace", srv.URL, "wrong").Read(ctx, resource.ReadRequest{State: rresp.State}, rresp)
 	if !rresp.Diagnostics.HasError() || !strings.Contains(rresp.Diagnostics.Errors()[0].Detail(), "Solution: do it right") {
 		t.Errorf("diagnostics: %v", rresp.Diagnostics)
 	}
-	r.client.token = "secret"
 	r.Delete(ctx, resource.DeleteRequest{State: rresp.State}, dresp)
 	if dresp.Diagnostics.HasError() {
 		t.Errorf("deleting what is gone: %v", dresp.Diagnostics)
@@ -419,23 +430,23 @@ func TestProblemDiagnostic(t *testing.T) {
 
 func TestNewClient_refuses(t *testing.T) {
 	for _, url := range []string{"", "kayra.example.com", "ftp://kayra.example.com"} {
-		if _, err := newClient(context.Background(), url, "", "terraform-provider-kayra/test"); err == nil {
+		if _, err := newClient(context.Background(), connection{URL: url, UserAgent: "terraform-provider-kayra/test"}); err == nil {
 			t.Errorf("%q: no error", url)
 		}
 	}
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write([]byte(`{"apis": {}}`)) }))
 	defer srv.Close()
-	if _, err := newClient(context.Background(), srv.URL, "", "terraform-provider-kayra/test"); err == nil || !strings.Contains(err.Error(), "is it Kayra") {
+	if _, err := newClient(context.Background(), connection{URL: srv.URL, UserAgent: "terraform-provider-kayra/test"}); err == nil || !strings.Contains(err.Error(), "is it Kayra") {
 		t.Errorf("not Kayra: %v", err)
 	}
 }
 
 // Every request names the provider and the tool running it.
 func TestUserAgent(t *testing.T) {
-	if got := userAgent("0.1.2", "1.9.0"); got != "terraform-provider-kayra/0.1.2 Terraform/1.9.0" {
+	if got := runtime.UserAgent("kayra", "0.1.2", "1.9.0"); got != "terraform-provider-kayra/0.1.2 Terraform/1.9.0" {
 		t.Errorf("userAgent = %q", got)
 	}
-	if got := userAgent("dev", ""); got != "terraform-provider-kayra/dev" {
+	if got := runtime.UserAgent("kayra", "dev", ""); got != "terraform-provider-kayra/dev" {
 		t.Errorf("userAgent without the tool's version = %q", got)
 	}
 	var got string
@@ -446,7 +457,7 @@ func TestUserAgent(t *testing.T) {
 		}})
 	}))
 	defer srv.Close()
-	if _, err := newClient(context.Background(), srv.URL, "", "terraform-provider-kayra/0.1.2 Terraform/1.9.0"); err != nil {
+	if _, err := newClient(context.Background(), connection{URL: srv.URL, UserAgent: "terraform-provider-kayra/0.1.2 Terraform/1.9.0"}); err != nil {
 		t.Fatal(err)
 	}
 	if got != "terraform-provider-kayra/0.1.2 Terraform/1.9.0" {

@@ -35,14 +35,12 @@ resource "kayra_role" "vm_operator" {
 ### Optional
 
 - `description` (String) What it is.
-- `metadata` (Attributes) Where an RBAC object applies. (see [below for nested schema](#nestedatt--metadata))
+- `metadata` (Attributes) Where an RBAC object applies, and when Kayra wrote it. (see [below for nested schema](#nestedatt--metadata))
 - `rules` (Attributes List) What it grants. (see [below for nested schema](#nestedatt--rules))
 
 ### Read-Only
 
-- `created_at` (String) When it was created.
 - `id` (String) Its id, its import id: its keys joined by /.
-- `updated_at` (String) When it was last written.
 
 <a id="nestedatt--metadata"></a>
 ### Nested Schema for `metadata`
@@ -52,6 +50,11 @@ resource "kayra_role" "vm_operator" {
 - `namespace` (String) Its namespace. A namespace object's is the path's when empty. A cluster object is global when empty, scoped to the namespace otherwise.
 - `platform` (String) Its platform.
 - `region` (String) Its region.
+
+### Read-Only
+
+- `created_at` (String) When it was created.
+- `updated_at` (String) When it was last written.
 
 <a id="nestedatt--rules"></a>
 ### Nested Schema for `rules`

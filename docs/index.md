@@ -36,6 +36,8 @@ provider "kayra" {
 
 ### Optional
 
+- `ca_cert` (String) The CA, PEM, that Kayra's certificate is checked against, instead of the system's; `KAYRA_CA_CERT` when unset.
+- `ca_cert_file` (String) A file holding that CA, PEM; `KAYRA_CA_CERT_FILE` when unset. `ca_cert` wins.
 - `token` (String, Sensitive) A token of Kayra's: a personal access token, or a service account's; `KAYRA_TOKEN` when unset.
 - `token_file` (String) A file holding the token, read at each run; `KAYRA_TOKEN_FILE` when unset. `token` wins.
 - `url` (String) Kayra's URL, `https://kayra.example.com`; `KAYRA_URL` when unset. Its groups are discovered at `/.well-known/kayra.json`.

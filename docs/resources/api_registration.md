@@ -55,12 +55,11 @@ resource "kayra_api_registration" "compute" {
 ### Read-Only
 
 - `canary_namespaces` (List of String) The namespaces an ongoing canary release reaches, set by its sync action only.
-- `created_at` (String) When it was created.
 - `id` (String) Its id, its import id: its keys joined by /.
+- `metadata` (Attributes) When Kayra wrote an object, server-owned. (see [below for nested schema](#nestedatt--metadata))
 - `platform` (String) Kayra's platform.
 - `region` (String) Kayra's region.
 - `uid` (String) Set at creation, kept by every write; the API's tokens carry it.
-- `updated_at` (String) When it was last written.
 
 <a id="nestedatt--dependencies"></a>
 ### Nested Schema for `dependencies`
@@ -118,6 +117,14 @@ resource "kayra_api_registration" "compute" {
 - `use` (String) What it is for, sig.
 - `x` (String) An EC key's x.
 - `y` (String) An EC key's y.
+
+<a id="nestedatt--metadata"></a>
+### Nested Schema for `metadata`
+
+### Read-Only
+
+- `created_at` (String) When it was created.
+- `updated_at` (String) When it was last written.
 
 ## Import
 

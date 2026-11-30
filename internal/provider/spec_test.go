@@ -42,7 +42,7 @@ func specKayra(t *testing.T) *httptest.Server {
 
 func TestSpec(t *testing.T) {
 	ctx := context.Background()
-	c, err := newClient(ctx, specKayra(t).URL, "secret", "terraform-provider-kayra/test")
+	c, err := newClient(ctx, connection{URL: specKayra(t).URL, Token: "secret", UserAgent: "terraform-provider-kayra/test"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -51,7 +51,7 @@ func TestSpec(t *testing.T) {
 		if version != "" {
 			m.Version = types.StringValue(version)
 		}
-		return m, c.spec(ctx, &m)
+		return m, spec(ctx, c, &m)
 	}
 
 	// a registration: its version, its stored spec's paths, sorted

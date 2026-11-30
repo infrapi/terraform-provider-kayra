@@ -43,14 +43,12 @@ resource "kayra_service_account" "deployer" {
 - `description` (String) What it is.
 - `federated_credentials` (Attributes List) Platforms' identity tokens trusted as it, a CI job's say. (see [below for nested schema](#nestedatt--federated_credentials))
 - `jwks` (Attributes) Public keys, as a JSON Web Key Set. (see [below for nested schema](#nestedatt--jwks))
-- `metadata` (Attributes) Where an RBAC object applies. (see [below for nested schema](#nestedatt--metadata))
+- `metadata` (Attributes) Where an RBAC object applies, and when Kayra wrote it. (see [below for nested schema](#nestedatt--metadata))
 
 ### Read-Only
 
-- `created_at` (String) When it was created.
 - `id` (String) Its id, its import id: its keys joined by /.
 - `uid` (String) Set at creation; its tokens carry it, so a deleted one's are refused.
-- `updated_at` (String) When it was last written.
 
 <a id="nestedatt--federated_credentials"></a>
 ### Nested Schema for `federated_credentials`
@@ -99,6 +97,11 @@ resource "kayra_service_account" "deployer" {
 - `namespace` (String) Its namespace. A namespace object's is the path's when empty. A cluster object is global when empty, scoped to the namespace otherwise.
 - `platform` (String) Its platform.
 - `region` (String) Its region.
+
+### Read-Only
+
+- `created_at` (String) When it was created.
+- `updated_at` (String) When it was last written.
 
 ## Import
 

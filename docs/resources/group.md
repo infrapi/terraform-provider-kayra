@@ -36,15 +36,13 @@ resource "kayra_group" "operators" {
 - `apis` (List of String) Registered APIs, by group, calling with their own identity; exact names.
 - `description` (String) What it is.
 - `groups` (List of String) Groups, as Kayra resolves a caller's, sandbox-sre-sysadmin; never a DN.
-- `metadata` (Attributes) Where an RBAC object applies. (see [below for nested schema](#nestedatt--metadata))
+- `metadata` (Attributes) Where an RBAC object applies, and when Kayra wrote it. (see [below for nested schema](#nestedatt--metadata))
 - `serviceaccounts` (List of String) Service accounts of the group's own namespace, by name; a namespace group's only.
 - `users` (List of String) Users, by their id.
 
 ### Read-Only
 
-- `created_at` (String) When it was created.
 - `id` (String) Its id, its import id: its keys joined by /.
-- `updated_at` (String) When it was last written.
 
 <a id="nestedatt--metadata"></a>
 ### Nested Schema for `metadata`
@@ -54,6 +52,11 @@ resource "kayra_group" "operators" {
 - `namespace` (String) Its namespace. A namespace object's is the path's when empty. A cluster object is global when empty, scoped to the namespace otherwise.
 - `platform` (String) Its platform.
 - `region` (String) Its region.
+
+### Read-Only
+
+- `created_at` (String) When it was created.
+- `updated_at` (String) When it was last written.
 
 ## Import
 

@@ -65,11 +65,11 @@ resource "kayra_role_binding" "admins" {
 			{Config: config("the admins"), Check: resource.ComposeAggregateTestCheckFunc(
 				resource.TestCheckResourceAttr("kayra_group.admins", "id", ns+"/admins"),
 				resource.TestCheckResourceAttr("kayra_group.admins", "metadata.namespace", ns),
-				resource.TestCheckResourceAttrSet("kayra_namespace.acc", "created_at"),
+				resource.TestCheckResourceAttrSet("kayra_namespace.acc", "metadata.created_at"),
 			)},
 			{Config: config("the namespace's admins"), Check: resource.TestCheckResourceAttr("kayra_group.admins", "description", "the namespace's admins")},
-			{ResourceName: "kayra_group.admins", ImportState: true, ImportStateVerify: true, ImportStateVerifyIgnore: []string{"updated_at"}},
-			{ResourceName: "kayra_role_binding.admins", ImportState: true, ImportStateVerify: true, ImportStateVerifyIgnore: []string{"updated_at"}},
+			{ResourceName: "kayra_group.admins", ImportState: true, ImportStateVerify: true, ImportStateVerifyIgnore: []string{"metadata.updated_at"}},
+			{ResourceName: "kayra_role_binding.admins", ImportState: true, ImportStateVerify: true, ImportStateVerifyIgnore: []string{"metadata.updated_at"}},
 		},
 	})
 }

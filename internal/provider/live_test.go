@@ -6,23 +6,26 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-go/tftypes"
+
+	"github.com/infrapi/terraform-provider-generator/runtime"
 )
 
 // liveResource is typ's resource against the Kayra of KAYRA_LIVE_URL, as
 // KAYRA_LIVE_TOKEN: the provider's operations, without OpenTofu.
 func liveResource(t *testing.T, typ string) *kayraResource {
 	t.Helper()
-	c, err := newClient(context.Background(), os.Getenv("KAYRA_LIVE_URL"), os.Getenv("KAYRA_LIVE_TOKEN"), "terraform-provider-kayra/test")
+	c, err := newClient(context.Background(), connection{URL: os.Getenv("KAYRA_LIVE_URL"), Token: os.Getenv("KAYRA_LIVE_TOKEN"), UserAgent: "terraform-provider-kayra/test"})
 	if err != nil {
 		t.Fatal(err)
 	}
 	for _, d := range resourceDefs {
 		if d.Type == typ {
-			return &kayraResource{d: d, client: c}
+			return newResource(d, c)
 		}
 	}
 	t.Fatalf("no kayra_%s", typ)
@@ -88,16 +91,16 @@ func TestLiveSpec(t *testing.T) {
 		t.Skip("KAYRA_LIVE_URL and KAYRA_LIVE_TOKEN: a Kayra and a sysadmin's token")
 	}
 	c := liveResource(t, "namespace").client
-	root := c.roots["authorization"]
+	root := c.Roots["authorization"]
 	group := strings.TrimSuffix(strings.TrimPrefix(root, "/apis/"), "/v1")
 	m := specModel{API: types.StringValue(group), Version: types.StringNull()}
-	if err := c.spec(context.Background(), &m); err != nil || !m.Available.ValueBool() || len(m.Paths) < 20 {
+	if err := spec(context.Background(), c, &m); err != nil || !m.Available.ValueBool() || len(m.Paths) < 20 {
 		t.Fatalf("%s: %d paths, %v", group, len(m.Paths), err)
 	}
 	t.Logf("%s: %d paths, the first %s %v", group, len(m.Paths), m.Paths[0].Path.ValueString(), m.Paths[0].Methods)
 	if api := os.Getenv("KAYRA_LIVE_API"); api != "" {
 		m := specModel{API: types.StringValue(api), Version: types.StringNull()}
-		if err := c.spec(context.Background(), &m); err != nil {
+		if err := spec(context.Background(), c, &m); err != nil {
 			t.Fatalf("%s: %v", api, err)
 		}
 		t.Logf("%s: available %v, %d paths", api, m.Available.ValueBool(), len(m.Paths))
@@ -134,7 +137,7 @@ func TestLive(t *testing.T) {
 			}
 		}
 	}()
-	root := liveResource(t, "namespace").client.roots["authorization"]
+	root := liveResource(t, "namespace").client.Roots["authorization"]
 	domain := strings.TrimSuffix(strings.TrimPrefix(root, "/apis/authorization."), "/v1")
 	cases := liveCases(domain)
 	if iss := os.Getenv("KAYRA_LIVE_ISSUER"); iss != "" {
@@ -146,7 +149,7 @@ func TestLive(t *testing.T) {
 	}
 	for _, c := range cases {
 		r := liveResource(t, c.typ)
-		fields := r.d.allFields()
+		fields := r.d.AllFields()
 		st := schemaOf(r)
 		cresp := &resource.CreateResponse{State: st}
 		r.Create(ctx, resource.CreateRequest{Plan: tfsdk.Plan{Schema: st.Schema, Raw: planOf(t, fields, c.config)}}, cresp)
@@ -159,6 +162,7 @@ func TestLive(t *testing.T) {
 		if rresp.Diagnostics.HasError() || rresp.State.Raw.IsNull() {
 			t.Fatalf("read kayra_%s: %v %v", c.typ, rresp.State.Raw, rresp.Diagnostics)
 		}
+		readData(t, r, rresp.State.Raw)
 		if c.update != nil {
 			cfg := map[string]any{}
 			for k, v := range c.config {
@@ -191,6 +195,39 @@ func TestLive(t *testing.T) {
 				t.Fatalf("imported kayra_%s: %v %v", c.typ, read.State.Raw, read.Diagnostics)
 			}
 		}
-		t.Logf("kayra_%s: created, read, updated: %v, imported: %v", c.typ, c.update != nil, c.importID != "")
+		t.Logf("kayra_%s: created, read, read as data, updated: %v, imported: %v", c.typ, c.update != nil, c.importID != "")
+	}
+}
+
+// readData reads the data source of r's type, its keys state's, and
+// checks it answers the resource's name.
+func readData(t *testing.T, r *kayraResource, state tftypes.Value) {
+	t.Helper()
+	ctx := context.Background()
+	var d runtime.DataSource
+	for _, x := range dataSourceDefs {
+		if x.Type == r.d.Type {
+			d = x
+		}
+	}
+	if d.Type == "" {
+		t.Fatalf("no data kayra_%s", r.d.Type)
+	}
+	s := runtime.NewDataSource("kayra", d, r.client)
+	sresp := &datasource.SchemaResponse{}
+	s.Schema(ctx, datasource.SchemaRequest{}, sresp)
+	config := map[string]any{}
+	for _, k := range d.Keys {
+		config[k] = attr(t, state, k)
+	}
+	raw := value(t, d.Fields, config)
+	resp := &datasource.ReadResponse{State: tfsdk.State{Schema: sresp.Schema, Raw: tftypes.NewValue(objectType(d.Fields), nil)}}
+	s.Read(ctx, datasource.ReadRequest{Config: tfsdk.Config{Schema: sresp.Schema, Raw: raw}}, resp)
+	if resp.Diagnostics.HasError() {
+		t.Fatalf("data kayra_%s: %v", d.Type, resp.Diagnostics)
+	}
+	last := d.Keys[len(d.Keys)-1]
+	if got, want := attr(t, resp.State.Raw, last), attr(t, state, last); got != want {
+		t.Errorf("data kayra_%s %s: %v, want %v", d.Type, last, got, want)
 	}
 }
