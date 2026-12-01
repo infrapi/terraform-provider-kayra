@@ -30,7 +30,7 @@ A role granted to groups, of the same metadata.
 ### Read-Only
 
 - `created_at` (String) When it was created.
-- `namespace` (String) Its namespace. A namespace object's is the path's when empty. A cluster object is global when empty, scoped to the namespace otherwise.
+- `namespace` (String) Its namespace. A namespace object's is the path's when empty. A cluster object is global when empty, scoped to the namespace otherwise, or to every namespace when "*".
 - `platform` (String) Its platform.
 - `region` (String) Its region.
 - `updated_at` (String) When it was last written.

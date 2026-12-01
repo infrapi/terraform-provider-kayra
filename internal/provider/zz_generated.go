@@ -87,7 +87,7 @@ var resourceDefs = []runtime.Resource{
 		{Attr: "name", Kind: runtime.String, Desc: "Its name.", Required: true},
 		{Attr: "description", Kind: runtime.String, Desc: "What it is."},
 		{Attr: "metadata", Kind: runtime.Object, Desc: "Where an RBAC object applies, and when Kayra wrote it.", Fields: []runtime.Field{
-			{Attr: "namespace", Kind: runtime.String, Desc: "Its namespace. A namespace object's is the path's when empty. A cluster object is global when empty, scoped to the namespace otherwise."},
+			{Attr: "namespace", Kind: runtime.String, Desc: "Its namespace. A namespace object's is the path's when empty. A cluster object is global when empty, scoped to the namespace otherwise, or to every namespace when \"*\"."},
 			{Attr: "region", Kind: runtime.String, Desc: "Its region."},
 			{Attr: "platform", Kind: runtime.String, Desc: "Its platform."},
 			{Attr: "created_at", Kind: runtime.String, Desc: "When it was created.", ReadOnly: true, Stable: true},
@@ -102,7 +102,7 @@ var resourceDefs = []runtime.Resource{
 		{Attr: "name", Kind: runtime.String, Desc: "Its name.", Required: true},
 		{Attr: "description", Kind: runtime.String, Desc: "What it is."},
 		{Attr: "metadata", Kind: runtime.Object, Desc: "Where an RBAC object applies, and when Kayra wrote it.", Fields: []runtime.Field{
-			{Attr: "namespace", Kind: runtime.String, Desc: "Its namespace. A namespace object's is the path's when empty. A cluster object is global when empty, scoped to the namespace otherwise."},
+			{Attr: "namespace", Kind: runtime.String, Desc: "Its namespace. A namespace object's is the path's when empty. A cluster object is global when empty, scoped to the namespace otherwise, or to every namespace when \"*\"."},
 			{Attr: "region", Kind: runtime.String, Desc: "Its region."},
 			{Attr: "platform", Kind: runtime.String, Desc: "Its platform."},
 			{Attr: "created_at", Kind: runtime.String, Desc: "When it was created.", ReadOnly: true, Stable: true},
@@ -118,7 +118,7 @@ var resourceDefs = []runtime.Resource{
 		{Attr: "name", Kind: runtime.String, Desc: "Its name.", Required: true},
 		{Attr: "description", Kind: runtime.String, Desc: "What it is."},
 		{Attr: "metadata", Kind: runtime.Object, Desc: "Where an RBAC object applies, and when Kayra wrote it.", Fields: []runtime.Field{
-			{Attr: "namespace", Kind: runtime.String, Desc: "Its namespace. A namespace object's is the path's when empty. A cluster object is global when empty, scoped to the namespace otherwise."},
+			{Attr: "namespace", Kind: runtime.String, Desc: "Its namespace. A namespace object's is the path's when empty. A cluster object is global when empty, scoped to the namespace otherwise, or to every namespace when \"*\"."},
 			{Attr: "region", Kind: runtime.String, Desc: "Its region."},
 			{Attr: "platform", Kind: runtime.String, Desc: "Its platform."},
 			{Attr: "created_at", Kind: runtime.String, Desc: "When it was created.", ReadOnly: true, Stable: true},
@@ -132,7 +132,7 @@ var resourceDefs = []runtime.Resource{
 		{Attr: "name", Kind: runtime.String, Desc: "Its name.", Required: true},
 		{Attr: "description", Kind: runtime.String, Desc: "What it is."},
 		{Attr: "metadata", Kind: runtime.Object, Desc: "Where an RBAC object applies, and when Kayra wrote it.", Default: true, Fields: []runtime.Field{
-			{Attr: "namespace", Kind: runtime.String, Desc: "Its namespace. A namespace object's is the path's when empty. A cluster object is global when empty, scoped to the namespace otherwise.", Default: true},
+			{Attr: "namespace", Kind: runtime.String, Desc: "Its namespace. A namespace object's is the path's when empty. A cluster object is global when empty, scoped to the namespace otherwise, or to every namespace when \"*\".", Default: true},
 			{Attr: "region", Kind: runtime.String, Desc: "Its region."},
 			{Attr: "platform", Kind: runtime.String, Desc: "Its platform."},
 			{Attr: "created_at", Kind: runtime.String, Desc: "When it was created.", ReadOnly: true, Stable: true},
@@ -148,7 +148,7 @@ var resourceDefs = []runtime.Resource{
 		{Attr: "name", Kind: runtime.String, Desc: "Its name.", Required: true},
 		{Attr: "description", Kind: runtime.String, Desc: "What it is."},
 		{Attr: "metadata", Kind: runtime.Object, Desc: "Where an RBAC object applies, and when Kayra wrote it.", Default: true, Fields: []runtime.Field{
-			{Attr: "namespace", Kind: runtime.String, Desc: "Its namespace. A namespace object's is the path's when empty. A cluster object is global when empty, scoped to the namespace otherwise.", Default: true},
+			{Attr: "namespace", Kind: runtime.String, Desc: "Its namespace. A namespace object's is the path's when empty. A cluster object is global when empty, scoped to the namespace otherwise, or to every namespace when \"*\".", Default: true},
 			{Attr: "region", Kind: runtime.String, Desc: "Its region."},
 			{Attr: "platform", Kind: runtime.String, Desc: "Its platform."},
 			{Attr: "created_at", Kind: runtime.String, Desc: "When it was created.", ReadOnly: true, Stable: true},
@@ -165,7 +165,7 @@ var resourceDefs = []runtime.Resource{
 		{Attr: "name", Kind: runtime.String, Desc: "Its name.", Required: true},
 		{Attr: "description", Kind: runtime.String, Desc: "What it is."},
 		{Attr: "metadata", Kind: runtime.Object, Desc: "Where an RBAC object applies, and when Kayra wrote it.", Default: true, Fields: []runtime.Field{
-			{Attr: "namespace", Kind: runtime.String, Desc: "Its namespace. A namespace object's is the path's when empty. A cluster object is global when empty, scoped to the namespace otherwise.", Default: true},
+			{Attr: "namespace", Kind: runtime.String, Desc: "Its namespace. A namespace object's is the path's when empty. A cluster object is global when empty, scoped to the namespace otherwise, or to every namespace when \"*\".", Default: true},
 			{Attr: "region", Kind: runtime.String, Desc: "Its region."},
 			{Attr: "platform", Kind: runtime.String, Desc: "Its platform."},
 			{Attr: "created_at", Kind: runtime.String, Desc: "When it was created.", ReadOnly: true, Stable: true},
@@ -179,7 +179,7 @@ var resourceDefs = []runtime.Resource{
 		{Attr: "name", Kind: runtime.String, Desc: "Its name, a DNS label.", Required: true},
 		{Attr: "description", Kind: runtime.String, Desc: "What it is."},
 		{Attr: "metadata", Kind: runtime.Object, Desc: "Where an RBAC object applies, and when Kayra wrote it.", Default: true, Fields: []runtime.Field{
-			{Attr: "namespace", Kind: runtime.String, Desc: "Its namespace. A namespace object's is the path's when empty. A cluster object is global when empty, scoped to the namespace otherwise.", Default: true},
+			{Attr: "namespace", Kind: runtime.String, Desc: "Its namespace. A namespace object's is the path's when empty. A cluster object is global when empty, scoped to the namespace otherwise, or to every namespace when \"*\".", Default: true},
 			{Attr: "region", Kind: runtime.String, Desc: "Its region."},
 			{Attr: "platform", Kind: runtime.String, Desc: "Its platform."},
 			{Attr: "created_at", Kind: runtime.String, Desc: "When it was created.", ReadOnly: true, Stable: true},
@@ -308,7 +308,7 @@ var dataSourceDefs = []runtime.DataSource{
 		{Attr: "name", Kind: runtime.String, Desc: "Its name.", Required: true},
 		{Attr: "description", Kind: runtime.String, Desc: "What it is."},
 		{Attr: "metadata", Kind: runtime.Object, Desc: "Where an RBAC object applies, and when Kayra wrote it.", Fields: []runtime.Field{
-			{Attr: "namespace", Kind: runtime.String, Desc: "Its namespace. A namespace object's is the path's when empty. A cluster object is global when empty, scoped to the namespace otherwise."},
+			{Attr: "namespace", Kind: runtime.String, Desc: "Its namespace. A namespace object's is the path's when empty. A cluster object is global when empty, scoped to the namespace otherwise, or to every namespace when \"*\"."},
 			{Attr: "region", Kind: runtime.String, Desc: "Its region."},
 			{Attr: "platform", Kind: runtime.String, Desc: "Its platform."},
 			{Attr: "created_at", Kind: runtime.String, Desc: "When it was created.", ReadOnly: true, Stable: true},
@@ -323,7 +323,7 @@ var dataSourceDefs = []runtime.DataSource{
 		{Attr: "name", Kind: runtime.String, Desc: "Its name.", Required: true},
 		{Attr: "description", Kind: runtime.String, Desc: "What it is."},
 		{Attr: "metadata", Kind: runtime.Object, Desc: "Where an RBAC object applies, and when Kayra wrote it.", Fields: []runtime.Field{
-			{Attr: "namespace", Kind: runtime.String, Desc: "Its namespace. A namespace object's is the path's when empty. A cluster object is global when empty, scoped to the namespace otherwise."},
+			{Attr: "namespace", Kind: runtime.String, Desc: "Its namespace. A namespace object's is the path's when empty. A cluster object is global when empty, scoped to the namespace otherwise, or to every namespace when \"*\"."},
 			{Attr: "region", Kind: runtime.String, Desc: "Its region."},
 			{Attr: "platform", Kind: runtime.String, Desc: "Its platform."},
 			{Attr: "created_at", Kind: runtime.String, Desc: "When it was created.", ReadOnly: true, Stable: true},
@@ -339,7 +339,7 @@ var dataSourceDefs = []runtime.DataSource{
 		{Attr: "name", Kind: runtime.String, Desc: "Its name.", Required: true},
 		{Attr: "description", Kind: runtime.String, Desc: "What it is."},
 		{Attr: "metadata", Kind: runtime.Object, Desc: "Where an RBAC object applies, and when Kayra wrote it.", Fields: []runtime.Field{
-			{Attr: "namespace", Kind: runtime.String, Desc: "Its namespace. A namespace object's is the path's when empty. A cluster object is global when empty, scoped to the namespace otherwise."},
+			{Attr: "namespace", Kind: runtime.String, Desc: "Its namespace. A namespace object's is the path's when empty. A cluster object is global when empty, scoped to the namespace otherwise, or to every namespace when \"*\"."},
 			{Attr: "region", Kind: runtime.String, Desc: "Its region."},
 			{Attr: "platform", Kind: runtime.String, Desc: "Its platform."},
 			{Attr: "created_at", Kind: runtime.String, Desc: "When it was created.", ReadOnly: true, Stable: true},
@@ -353,7 +353,7 @@ var dataSourceDefs = []runtime.DataSource{
 		{Attr: "name", Kind: runtime.String, Desc: "Its name.", Required: true},
 		{Attr: "description", Kind: runtime.String, Desc: "What it is."},
 		{Attr: "metadata", Kind: runtime.Object, Desc: "Where an RBAC object applies, and when Kayra wrote it.", Fields: []runtime.Field{
-			{Attr: "namespace", Kind: runtime.String, Desc: "Its namespace. A namespace object's is the path's when empty. A cluster object is global when empty, scoped to the namespace otherwise."},
+			{Attr: "namespace", Kind: runtime.String, Desc: "Its namespace. A namespace object's is the path's when empty. A cluster object is global when empty, scoped to the namespace otherwise, or to every namespace when \"*\"."},
 			{Attr: "region", Kind: runtime.String, Desc: "Its region."},
 			{Attr: "platform", Kind: runtime.String, Desc: "Its platform."},
 			{Attr: "created_at", Kind: runtime.String, Desc: "When it was created.", ReadOnly: true, Stable: true},
@@ -369,7 +369,7 @@ var dataSourceDefs = []runtime.DataSource{
 		{Attr: "name", Kind: runtime.String, Desc: "Its name.", Required: true},
 		{Attr: "description", Kind: runtime.String, Desc: "What it is."},
 		{Attr: "metadata", Kind: runtime.Object, Desc: "Where an RBAC object applies, and when Kayra wrote it.", Fields: []runtime.Field{
-			{Attr: "namespace", Kind: runtime.String, Desc: "Its namespace. A namespace object's is the path's when empty. A cluster object is global when empty, scoped to the namespace otherwise."},
+			{Attr: "namespace", Kind: runtime.String, Desc: "Its namespace. A namespace object's is the path's when empty. A cluster object is global when empty, scoped to the namespace otherwise, or to every namespace when \"*\"."},
 			{Attr: "region", Kind: runtime.String, Desc: "Its region."},
 			{Attr: "platform", Kind: runtime.String, Desc: "Its platform."},
 			{Attr: "created_at", Kind: runtime.String, Desc: "When it was created.", ReadOnly: true, Stable: true},
@@ -386,7 +386,7 @@ var dataSourceDefs = []runtime.DataSource{
 		{Attr: "name", Kind: runtime.String, Desc: "Its name.", Required: true},
 		{Attr: "description", Kind: runtime.String, Desc: "What it is."},
 		{Attr: "metadata", Kind: runtime.Object, Desc: "Where an RBAC object applies, and when Kayra wrote it.", Fields: []runtime.Field{
-			{Attr: "namespace", Kind: runtime.String, Desc: "Its namespace. A namespace object's is the path's when empty. A cluster object is global when empty, scoped to the namespace otherwise."},
+			{Attr: "namespace", Kind: runtime.String, Desc: "Its namespace. A namespace object's is the path's when empty. A cluster object is global when empty, scoped to the namespace otherwise, or to every namespace when \"*\"."},
 			{Attr: "region", Kind: runtime.String, Desc: "Its region."},
 			{Attr: "platform", Kind: runtime.String, Desc: "Its platform."},
 			{Attr: "created_at", Kind: runtime.String, Desc: "When it was created.", ReadOnly: true, Stable: true},
@@ -400,7 +400,7 @@ var dataSourceDefs = []runtime.DataSource{
 		{Attr: "name", Kind: runtime.String, Desc: "Its name, a DNS label.", Required: true},
 		{Attr: "description", Kind: runtime.String, Desc: "What it is."},
 		{Attr: "metadata", Kind: runtime.Object, Desc: "Where an RBAC object applies, and when Kayra wrote it.", Fields: []runtime.Field{
-			{Attr: "namespace", Kind: runtime.String, Desc: "Its namespace. A namespace object's is the path's when empty. A cluster object is global when empty, scoped to the namespace otherwise."},
+			{Attr: "namespace", Kind: runtime.String, Desc: "Its namespace. A namespace object's is the path's when empty. A cluster object is global when empty, scoped to the namespace otherwise, or to every namespace when \"*\"."},
 			{Attr: "region", Kind: runtime.String, Desc: "Its region."},
 			{Attr: "platform", Kind: runtime.String, Desc: "Its platform."},
 			{Attr: "created_at", Kind: runtime.String, Desc: "When it was created.", ReadOnly: true, Stable: true},
