@@ -6,7 +6,7 @@ require (
 	github.com/hashicorp/terraform-plugin-framework v1.19.0
 	github.com/hashicorp/terraform-plugin-go v0.31.0
 	github.com/hashicorp/terraform-plugin-testing v1.16.0
-	github.com/infrapi/terraform-provider-generator v0.0.0-00010101000000-000000000000
+	github.com/infrapi/terraform-provider-generator v0.1.0
 )
 
 require (
